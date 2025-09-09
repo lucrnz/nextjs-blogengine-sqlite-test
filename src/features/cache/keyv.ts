@@ -8,17 +8,18 @@ import { logger } from '../logger';
 
 const config = z
   .object({
-    ['REDIS_ENABLED']: z.string().optional().default('false'),
+    ['REDIS_ENABLED']: z.enum(['true', 'false']).optional(),
     ['REDIS_URL']: z.url().optional().default('redis://localhost:6379'),
     ['CACHE_NAMESPACE']: z.string().optional().default('blogengineapp'),
     ['CACHE_TTL']: z.string().optional().default('5m'),
-    ['CACHE_DEBUG']: z.string().optional().default('false'),
+    ['CACHE_DEBUG']: z.enum(['true', 'false']).optional().default('false'),
   })
   .transform((obj) => ({
     ...obj,
     ['CACHE_TTL']: msParse(obj.CACHE_TTL),
     ['CACHE_DEBUG']: obj.CACHE_DEBUG.toLowerCase() === 'true',
-    ['REDIS_ENABLED']: obj.REDIS_ENABLED.toLowerCase() === 'true',
+    ['REDIS_ENABLED']:
+      ((obj.REDIS_ENABLED ?? process.env.NODE_ENV === 'development') ? 'false' : 'true') === 'true',
   }))
   .refine((obj) => !Number.isNaN(obj.CACHE_TTL), {
     path: ['CACHE_TTL'],
