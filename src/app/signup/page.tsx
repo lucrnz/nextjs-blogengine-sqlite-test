@@ -7,6 +7,7 @@ import { Password } from 'primereact/password';
 import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
 import { signup } from '@/features/auth/actions/signup';
+import Link from 'next/link';
 
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
@@ -86,9 +87,9 @@ export default function SignupPage() {
           <Button type="submit" label="Create Account" loading={isLoading} className="w-full" />
 
           <div className="text-center">
-            <a href="/signin" className="text-sm text-blue-600 hover:underline">
+            <Link href="/signin" className="text-sm text-blue-600 hover:underline">
               Already have an account? Sign in
-            </a>
+            </Link>
           </div>
         </form>
       </Card>

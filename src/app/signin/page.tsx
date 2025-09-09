@@ -8,6 +8,7 @@ import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
 import { signin } from '@/features/auth/actions/signin';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function SigninPage() {
   const [error, setError] = useState<string | null>(null);
@@ -72,9 +73,9 @@ export default function SigninPage() {
           <Button type="submit" label="Sign In" loading={isLoading} className="w-full" />
 
           <div className="text-center">
-            <a href="/signup" className="text-sm text-blue-600 hover:underline">
-              Don't have an account? Sign up
-            </a>
+            <Link href="/signup" className="text-sm text-blue-600 hover:underline">
+              {"Don't have an account? Sign up"}
+            </Link>
           </div>
         </form>
       </Card>

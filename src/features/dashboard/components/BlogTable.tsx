@@ -9,7 +9,7 @@ function formatDate(date: Date) {
   return new Date(date).toLocaleDateString();
 }
 
-const actionTemplate = (rowData: any) => {
+const actionTemplate = (_rowData: unknown) => {
   return (
     <div className="flex gap-2">
       <Button

@@ -33,7 +33,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             href={`/${user.url}`}
             className="text-blue-600 hover:text-blue-800 text-sm font-medium"
           >
-            ← Back to {user.url}'s blog
+            {`← Back to ${user.url}'s blog`}
           </Link>
         </div>
 
