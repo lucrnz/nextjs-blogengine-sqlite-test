@@ -6,4 +6,5 @@ onlyBuiltDependencies:
   - lefthook
   - prisma
   - sharp
+  - sqlite3
   - unrs-resolver

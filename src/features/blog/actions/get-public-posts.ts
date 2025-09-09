@@ -85,7 +85,7 @@ export async function getPostBySlug(userUrl: string, slug: string): Promise<User
   const user = await getUserByUrl(userUrl);
 
   if (!user) {
-    cacheEntry.set(null);
+    await cacheEntry.set(null);
     return null;
   }
 
@@ -100,7 +100,7 @@ export async function getPostBySlug(userUrl: string, slug: string): Promise<User
   });
 
   if (!post) {
-    cacheEntry.set(null);
+    await cacheEntry.set(null);
     return null;
   }
 
@@ -123,6 +123,6 @@ export async function getPostBySlug(userUrl: string, slug: string): Promise<User
 
   const result: UserWithPosts = { user, posts: [formattedPost] };
 
-  cacheEntry.set(result);
+  await cacheEntry.set(result);
   return result;
 }

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { Card } from 'primereact/card';
 import { getUserPostsByUrl } from '@/features/blog/actions/get-public-posts';
 import Link from 'next/link';
+import { logger } from '@/features/logger';
 
 interface PageProps {
   params: Promise<{ userUrl: string }>;
@@ -69,6 +70,7 @@ export default async function UserBlogPage({ params }: PageProps) {
       </div>
     );
   } catch (error) {
+    logger.error(error);
     notFound();
   }
 }

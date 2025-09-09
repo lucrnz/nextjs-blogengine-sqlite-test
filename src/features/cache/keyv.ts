@@ -3,20 +3,26 @@ import KeyvRedis from '@keyv/redis';
 import z from 'zod';
 import { parse as msParse } from 'ms';
 import superjson from 'superjson';
+import KeyvSqlite from '@keyv/sqlite';
+import { logger } from '../logger';
 
 const config = z
   .object({
+    ['REDIS_ENABLED']: z.string().optional().default('false'),
     ['REDIS_URL']: z.url().optional().default('redis://localhost:6379'),
-    ['REDIS_NAMESPACE']: z.string().optional().default('blogengineapp'),
-    ['REDIS_TTL']: z.string().optional().default('5m'),
+    ['CACHE_NAMESPACE']: z.string().optional().default('blogengineapp'),
+    ['CACHE_TTL']: z.string().optional().default('5m'),
+    ['CACHE_DEBUG']: z.string().optional().default('false'),
   })
   .transform((obj) => ({
     ...obj,
-    ['REDIS_TTL']: msParse(obj.REDIS_TTL),
+    ['CACHE_TTL']: msParse(obj.CACHE_TTL),
+    ['CACHE_DEBUG']: obj.CACHE_DEBUG.toLowerCase() === 'true',
+    ['REDIS_ENABLED']: obj.REDIS_ENABLED.toLowerCase() === 'true',
   }))
-  .refine((obj) => !Number.isNaN(obj.REDIS_TTL), {
-    path: ['REDIS_TTL'],
-    error: 'Redis ttl must be compatible with vercel/ms library',
+  .refine((obj) => !Number.isNaN(obj.CACHE_TTL), {
+    path: ['CACHE_TTL'],
+    error: 'Cache TTL must be compatible with vercel/ms library',
   })
   .parse(process.env);
 
@@ -27,24 +33,33 @@ type BoundCacheEntry<T> = {
 };
 
 class KeyvWrapper extends Keyv {
-  private readonly sortOptions: Intl.CollatorOptions = {
+  private readonly localeForKeysOperation: Intl.Collator = new Intl.Collator('en-US', {
     sensitivity: 'base',
     numeric: true,
     caseFirst: 'false',
-  };
-
-  private readonly localeForKeysOperation = 'en_US';
+  });
 
   constructor() {
-    const keyvRedis = new KeyvRedis(config.REDIS_URL, {
-      namespace: config.REDIS_NAMESPACE,
-    });
+    const keyvBackend = config.REDIS_ENABLED
+      ? new KeyvRedis(config.REDIS_URL)
+      : new KeyvSqlite('sqlite://:memory:');
 
-    super(keyvRedis, {
-      ttl: config.REDIS_TTL,
+    if (!config.REDIS_ENABLED) {
+      logger.warn(
+        '[KeyV] Using in-memory SQLite backend. This might not be optimal in production environments.',
+      );
+    }
+
+    super(keyvBackend, {
+      ttl: config.CACHE_TTL,
+      namespace: config.CACHE_NAMESPACE,
       serialize: superjson.stringify,
       deserialize: superjson.parse,
     });
+
+    if (config.CACHE_DEBUG) {
+      logger.debug('[KeyV] Cache debug is enabled');
+    }
   }
 
   /**
@@ -56,11 +71,9 @@ class KeyvWrapper extends Keyv {
   keyWithParams(prefix: string, params: Record<string, string>): string {
     const delimiter = ':';
     const entries = Object.entries(params).filter(([, v]) => !!v);
-    const normalizeValue = (v: string) => v.trim().toLocaleLowerCase(this.localeForKeysOperation);
+    const normalizeValue = (v: string) => v.trim().toLowerCase();
 
-    entries.sort(([kA], [kB]) =>
-      kA.localeCompare(kB, this.localeForKeysOperation, this.sortOptions),
-    );
+    entries.sort(([kA], [kB]) => this.localeForKeysOperation.compare(kA, kB));
 
     const normalizedParts = entries.flatMap(([k, v]) => [k, normalizeValue(v)]);
 
@@ -69,9 +82,35 @@ class KeyvWrapper extends Keyv {
 
   entry<T>(key: string): BoundCacheEntry<T> {
     return {
-      exists: async () => await this.has(key),
-      get: async () => await this.get<T>(key),
-      set: async (value: T) => await this.set<T>(key, value),
+      exists: async () => {
+        const result = await this.has(key);
+
+        if (config.CACHE_DEBUG) {
+          logger.debug(`[KeyV] Check entry exists; key:${key}; exists:${result}`);
+        }
+
+        return result;
+      },
+      get: async () => {
+        const result = await this.get<T>(key);
+
+        if (config.CACHE_DEBUG) {
+          logger.debug(
+            `[KeyV] Cache get; key:${key}; value:${result === undefined ? 'undefined' : 'found'}`,
+          );
+        }
+
+        return result;
+      },
+      set: async (value: T) => {
+        const result = await this.set<T>(key, value);
+
+        if (config.CACHE_DEBUG) {
+          logger.debug(`[KeyV] Cache set; key:${key}; success:${result}`);
+        }
+
+        return result;
+      },
     };
   }
 }

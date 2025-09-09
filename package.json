@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@keyv/redis": "^5.1.1",
+    "@keyv/sqlite": "^4.0.5",
     "@mdxeditor/editor": "^3.42.0",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.15.0",
@@ -26,7 +27,9 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-markdown": "^10.1.0",
+    "sqlite3": "^5.1.7",
     "superjson": "^2.2.2",
+    "winston": "^3.17.0",
     "zod": "^4.1.5"
   },
   "devDependencies": {
