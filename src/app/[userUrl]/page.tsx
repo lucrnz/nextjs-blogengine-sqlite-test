@@ -1,18 +1,28 @@
 import { notFound } from 'next/navigation';
 import { Card } from 'primereact/card';
-import { getUserPostsByUrl } from '@/features/blog/actions/get-public-posts';
+import { getAllUsersUrl, getUserPostsByUrl } from '@/features/blog/actions/get-public-posts';
 import Link from 'next/link';
 import { logger } from '@/features/logger';
 
-interface PageProps {
-  params: Promise<{ userUrl: string }>;
-}
+type Params = {
+  userUrl: string;
+};
+
+type PageProps = {
+  params: Promise<Params>;
+};
 
 export default async function UserBlogPage({ params }: PageProps) {
   const { userUrl } = await params;
 
   try {
-    const { user, posts } = await getUserPostsByUrl(userUrl);
+    const result = await getUserPostsByUrl(userUrl);
+
+    if (!result) {
+      notFound();
+    }
+
+    const { posts, user } = result;
 
     return (
       <div className="min-h-screen bg-gray-50">
@@ -78,15 +88,34 @@ export default async function UserBlogPage({ params }: PageProps) {
 export async function generateMetadata({ params }: PageProps) {
   const { userUrl } = await params;
 
+  const notFoundResult = {
+    title: 'Blog Not Found',
+  };
+
   try {
-    const { user } = await getUserPostsByUrl(userUrl);
+    const results = await getUserPostsByUrl(userUrl);
+
+    if (!results) {
+      return notFoundResult;
+    }
+
+    const { user } = results;
     return {
       title: `${user.url}'s Blog`,
       description: `Read posts from ${user.url}'s personal blog`,
     };
   } catch {
-    return {
-      title: 'Blog Not Found',
-    };
+    return notFoundResult;
   }
+}
+
+export async function generateStaticParams(): Promise<Params[]> {
+  const urls = await getAllUsersUrl();
+
+  return urls.map(
+    (userUrl) =>
+      ({
+        userUrl,
+      }) as Params,
+  );
 }

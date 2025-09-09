@@ -3,6 +3,7 @@
 import { CACHE_KEYS, keyv } from '@/features/cache';
 import { prisma } from '@/features/db';
 import { requireAuth } from '@/features/session';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 export async function deletePost(formData: FormData) {
@@ -32,6 +33,10 @@ export async function deletePost(formData: FormData) {
     CACHE_KEYS.postBySlug(post.slug, user.url),
     CACHE_KEYS.postsByUserId(user.id),
   ]);
+
+  // ISR revalidation
+  revalidatePath(`/${user.url}`);
+  revalidatePath(`/${user.url}/${post.slug}`);
 
   redirect('/dashboard');
 }

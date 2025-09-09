@@ -5,6 +5,8 @@ import { prisma } from '@/features/db';
 import { createSession } from '@/features/session/session';
 import { signupSchema } from '@/shared/lib/validations';
 import { redirect } from 'next/navigation';
+import { CACHE_KEYS, keyv } from '@/features/cache';
+import { revalidatePath } from 'next/cache';
 
 export async function signup(formData: FormData) {
   const email = formData.get('email') as string;
@@ -50,6 +52,12 @@ export async function signup(formData: FormData) {
 
   // Create session
   await createSession(user.id);
+
+  // Nuke related cache
+  await keyv.delete(CACHE_KEYS.allUsersUrl);
+
+  // Next.js ISR
+  revalidatePath('/[userUrl]');
 
   redirect('/dashboard');
 }

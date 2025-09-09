@@ -4,6 +4,7 @@ import { CACHE_KEYS, keyv } from '@/features/cache';
 import { prisma } from '@/features/db';
 import { requireAuth } from '@/features/session';
 import { createPostSchema, generateSlug } from '@/shared/lib/validations';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 export async function createPost(formData: FormData) {
@@ -48,6 +49,10 @@ export async function createPost(formData: FormData) {
   });
 
   await keyv.delete([CACHE_KEYS.postsByUserId(user.id), CACHE_KEYS.postsByUserUrl(user.url)]);
+
+  // ISR revalidations
+  revalidatePath(`/${user.url}`);
+  revalidatePath(`/${user.url}/${slug}`);
 
   redirect('/dashboard');
 }

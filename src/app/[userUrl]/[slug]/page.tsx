@@ -1,11 +1,17 @@
 import { notFound } from 'next/navigation';
 import { Card } from 'primereact/card';
-import { getPostBySlug } from '@/features/blog/actions/get-public-posts';
+import {
+  getAllUsersUrl,
+  getPostBySlug,
+  getUserPostsByUrl,
+} from '@/features/blog/actions/get-public-posts';
 import ReactMarkdown from 'react-markdown';
 import Link from 'next/link';
 
+type Params = { userUrl: string; slug: string };
+
 interface PageProps {
-  params: Promise<{ userUrl: string; slug: string }>;
+  params: Promise<Params>;
 }
 
 export default async function BlogPostPage({ params }: PageProps) {
@@ -137,4 +143,26 @@ export async function generateMetadata({ params }: PageProps) {
   } catch {
     return notFoundResult;
   }
+}
+
+export async function generateStaticParams(): Promise<Params[]> {
+  const userUrls = await getAllUsersUrl();
+  const allParams: Params[] = [];
+
+  for (const userUrl of userUrls) {
+    const results = await getUserPostsByUrl(userUrl);
+    if (!results) {
+      continue;
+    }
+    const { posts } = results;
+
+    for (const post of posts) {
+      allParams.push({
+        userUrl,
+        slug: post.slug,
+      });
+    }
+  }
+
+  return allParams;
 }

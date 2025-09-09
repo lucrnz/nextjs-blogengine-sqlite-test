@@ -6,4 +6,5 @@ export const CACHE_KEYS = {
   postBySlug: (slug: string, userUrl: string) =>
     keyv.keyWithParams('post-by-slug', { slug, userUrl }),
   postsByUserId: (userId: string) => keyv.keyWithParams('posts-by-userid', { userId }),
+  allUsersUrl: `all-users-url`,
 } as const;
