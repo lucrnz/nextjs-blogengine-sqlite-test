@@ -57,10 +57,6 @@ class KeyvWrapper extends Keyv {
       serialize: superjson.stringify,
       deserialize: superjson.parse,
     });
-
-    if (config.CACHE_DEBUG) {
-      logger.debug('[KeyV] Cache debug is enabled');
-    }
   }
 
   /**
