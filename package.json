@@ -6,7 +6,12 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "format": "prettier --write src/",
+    "prepare": "test -d .git && lefthook install",
+    "db:generate": "prisma generate",
+    "db:push": "prisma push",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
     "@mdxeditor/editor": "^3.42.0",
@@ -28,6 +33,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
+    "lefthook": "^1.12.4",
+    "prettier": "^3.6.2",
     "prisma": "^6.15.0",
     "tailwindcss": "^4",
     "typescript": "^5"
