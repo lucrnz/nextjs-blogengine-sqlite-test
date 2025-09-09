@@ -1,7 +1,6 @@
 'use server';
 
-import { destroySession } from '../../../shared/lib/session';
-import { redirect } from 'next/navigation';
+import { destroySession } from '@/features/session';
 
 export async function logout() {
   await destroySession();

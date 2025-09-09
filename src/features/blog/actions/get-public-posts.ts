@@ -1,110 +1,128 @@
-import { prisma } from '../../../shared/lib/prisma';
-import { BlogPost, User } from '../../../shared/types';
-import { unstable_cache } from 'next/cache';
+import { CACHE_KEYS, keyv } from '@/features/cache';
+import { prisma } from '@/features/db';
+import { BlogPost, User, UserWithPosts } from '@/shared/types';
 import { notFound } from 'next/navigation';
 
-export const getUserByUrl = unstable_cache(
-  async (url: string): Promise<User | null> => {
-    const user = await prisma.user.findUnique({
-      where: { url },
-    });
+export async function getUserByUrl(url: string): Promise<User | null> {
+  const cacheEntry = keyv.entry<User | null>(CACHE_KEYS.userByUrl(url));
 
-    if (!user) return null;
+  if (await cacheEntry.exists()) {
+    return (await cacheEntry.get()) as User | null;
+  }
 
-    return {
-      id: user.id,
-      email: user.email,
-      url: user.url,
-      createdAt: user.createdAt,
-      modifiedAt: user.modifiedAt,
-    };
-  },
-  ['user-by-url'],
-  { revalidate: 300 }, // 5 minutes
-);
+  const user = await prisma.user.findUnique({
+    where: { url },
+  });
 
-export const getUserPostsByUrl = async (
-  url: string,
-): Promise<{ user: User; posts: BlogPost[] }> => {
-  return unstable_cache(
-    async () => {
-      const user = await getUserByUrl(url);
+  await cacheEntry.set(user);
 
-      if (!user) {
-        notFound();
-      }
+  return user;
+}
 
-      const posts = await prisma.blogPost.findMany({
-        where: { authorId: user.id },
-        include: { author: true },
-        orderBy: { createdAt: 'desc' },
-      });
+export async function getUserPostsByUrl(url: string): Promise<UserWithPosts> {
+  const cacheEntry = keyv.entry<UserWithPosts | null>(CACHE_KEYS.postsByUserUrl(url));
 
-      const formattedPosts: BlogPost[] = posts.map((post) => ({
-        id: post.id,
-        title: post.title,
-        slug: post.slug,
-        content: post.content,
-        authorId: post.authorId,
-        createdAt: post.createdAt,
-        modifiedAt: post.modifiedAt,
-        author: {
-          id: post.author.id,
-          email: post.author.email,
-          url: post.author.url,
-          createdAt: post.author.createdAt,
-          modifiedAt: post.author.modifiedAt,
-        },
-      }));
+  if (await cacheEntry.exists()) {
+    // Get the value
+    const cacheValue = await cacheEntry.get();
 
-      return { user, posts: formattedPosts };
+    if (!cacheValue) {
+      return notFound();
+    }
+
+    return cacheValue;
+  }
+
+  const user = await getUserByUrl(url);
+
+  if (!user) {
+    // Write this cache entry has no user
+    await cacheEntry.set(null);
+    notFound();
+  }
+
+  const posts = await prisma.blogPost.findMany({
+    where: { authorId: user.id },
+    include: { author: true },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const formattedPosts: BlogPost[] = posts.map((post) => ({
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    content: post.content,
+    authorId: post.authorId,
+    createdAt: post.createdAt,
+    modifiedAt: post.modifiedAt,
+    author: {
+      id: post.author.id,
+      email: post.author.email,
+      url: post.author.url,
+      createdAt: post.author.createdAt,
+      modifiedAt: post.author.modifiedAt,
     },
-    [`user-posts-${url}`],
-    { revalidate: 60, tags: [`user-posts-${url}`] },
-  )();
-};
+  }));
 
-export const getPostBySlug = unstable_cache(
-  async (userUrl: string, slug: string): Promise<{ user: User; post: BlogPost } | null> => {
-    const user = await getUserByUrl(userUrl);
+  const result: UserWithPosts = {
+    user,
+    posts: formattedPosts,
+  };
 
-    if (!user) {
-      return null;
-    }
+  // Store in cache
+  await cacheEntry.set(result);
 
-    const post = await prisma.blogPost.findUnique({
-      where: {
-        authorId_slug: {
-          authorId: user.id,
-          slug,
-        },
+  return result;
+}
+
+export async function getPostBySlug(userUrl: string, slug: string): Promise<UserWithPosts | null> {
+  const cacheEntry = keyv.entry<UserWithPosts | null>(CACHE_KEYS.postBySlug(slug, userUrl));
+
+  if (await cacheEntry.exists()) {
+    return (await cacheEntry.get()) as UserWithPosts | null;
+  }
+
+  const user = await getUserByUrl(userUrl);
+
+  if (!user) {
+    cacheEntry.set(null);
+    return null;
+  }
+
+  const post = await prisma.blogPost.findUnique({
+    where: {
+      authorId_slug: {
+        authorId: user.id,
+        slug,
       },
-      include: { author: true },
-    });
+    },
+    include: { author: true },
+  });
 
-    if (!post) {
-      return null;
-    }
+  if (!post) {
+    cacheEntry.set(null);
+    return null;
+  }
 
-    const formattedPost: BlogPost = {
-      id: post.id,
-      title: post.title,
-      slug: post.slug,
-      content: post.content,
-      authorId: post.authorId,
-      createdAt: post.createdAt,
-      modifiedAt: post.modifiedAt,
-      author: {
-        id: post.author.id,
-        email: post.author.email,
-        url: post.author.url,
-        createdAt: post.author.createdAt,
-        modifiedAt: post.author.modifiedAt,
-      },
-    };
+  const formattedPost: BlogPost = {
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    content: post.content,
+    authorId: post.authorId,
+    createdAt: post.createdAt,
+    modifiedAt: post.modifiedAt,
+    author: {
+      id: post.author.id,
+      email: post.author.email,
+      url: post.author.url,
+      createdAt: post.author.createdAt,
+      modifiedAt: post.author.modifiedAt,
+    },
+  };
 
-    return { user, post: formattedPost };
-  },
-  ['post-by-slug'],
-  { revalidate: 60 },
-);
+  const result: UserWithPosts = { user, posts: [formattedPost] };
+
+  cacheEntry.set(result);
+  return result;
+}

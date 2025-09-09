@@ -1,8 +1,8 @@
 'use server';
 
 import { hash } from '@node-rs/argon2';
-import { prisma } from '@/shared/lib/prisma';
-import { createSession } from '@/shared/lib/session';
+import { prisma } from '@/features/db';
+import { createSession } from '@/features/session/session';
 import { signupSchema } from '@/shared/lib/validations';
 import { redirect } from 'next/navigation';
 

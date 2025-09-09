@@ -1,23 +1,25 @@
 'use server';
 
-import { prisma } from '@/shared/lib/prisma';
-import { requireAuth } from '@/shared/lib/session';
+import { CACHE_KEYS, keyv } from '@/features/cache';
+import { prisma } from '@/features/db';
+import { requireAuth } from '@/features/session';
 import { createPostSchema, generateSlug } from '@/shared/lib/validations';
 import { redirect } from 'next/navigation';
-import { revalidateTag } from 'next/cache';
 
 export async function createPost(formData: FormData) {
   const user = await requireAuth();
 
-  const title = formData.get('title') as string;
-  const content = formData.get('content') as string;
-
   // Validate input using Zod schema
-  const validationResult = createPostSchema.safeParse({ title, content });
-  if (!validationResult.success) {
-    const errorMessage = validationResult.error.issues.map((issue) => issue.message).join(', ');
+  const validation = createPostSchema.safeParse({
+    title: formData.get('title'),
+    content: formData.get('content'),
+  });
+  if (!validation.success) {
+    const errorMessage = validation.error.issues.map((issue) => issue.message).join(', ');
     throw new Error(errorMessage);
   }
+
+  const { title, content } = validation.data;
 
   // Generate slug from title
   const slug = generateSlug(title);
@@ -45,6 +47,7 @@ export async function createPost(formData: FormData) {
     },
   });
 
-  revalidateTag(`user-posts-${user.url}`);
+  await keyv.delete([CACHE_KEYS.postsByUserId(user.id), CACHE_KEYS.postsByUserUrl(user.url)]);
+
   redirect('/dashboard');
 }

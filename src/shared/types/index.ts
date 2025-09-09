@@ -17,6 +17,11 @@ export type BlogPost = {
   author: User;
 };
 
+export type UserWithPosts = {
+  user: User;
+  posts: BlogPost[];
+};
+
 export type CreateUserInput = {
   email: string;
   password: string;

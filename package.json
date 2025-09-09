@@ -14,15 +14,19 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@keyv/redis": "^5.1.1",
     "@mdxeditor/editor": "^3.42.0",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.15.0",
+    "keyv": "^5.5.0",
+    "ms": "3.0.0-canary.202508261828",
     "next": "15.5.2",
     "primeicons": "^7.0.0",
     "primereact": "^10.9.7",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-markdown": "^10.1.0",
+    "superjson": "^2.2.2",
     "zod": "^4.1.5"
   },
   "devDependencies": {

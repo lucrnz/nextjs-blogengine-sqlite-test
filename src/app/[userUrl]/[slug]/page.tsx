@@ -17,7 +17,13 @@ export default async function BlogPostPage({ params }: PageProps) {
     notFound();
   }
 
-  const { user, post } = result;
+  const { user, posts } = result;
+
+  const post = posts.at(0);
+
+  if (!post) {
+    notFound();
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -106,22 +112,29 @@ export default async function BlogPostPage({ params }: PageProps) {
 export async function generateMetadata({ params }: PageProps) {
   const { userUrl, slug } = await params;
 
+  const notFoundResult = {
+    title: 'Post Not Found',
+    description: '',
+  };
+
   try {
     const result = await getPostBySlug(userUrl, slug);
     if (!result) {
-      return {
-        title: 'Post Not Found',
-      };
+      return notFoundResult;
     }
 
-    const { post } = result;
+    const { posts } = result;
+    const post = posts.at(0);
+
+    if (!post) {
+      return notFoundResult;
+    }
+
     return {
       title: post.title,
       description: post.content.substring(0, 160),
     };
   } catch {
-    return {
-      title: 'Post Not Found',
-    };
+    return notFoundResult;
   }
 }

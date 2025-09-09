@@ -1,13 +1,13 @@
 'use server';
 
-import { prisma } from '../../../shared/lib/prisma';
-import { requireAuth } from '../../../shared/lib/session';
+import { CACHE_KEYS, keyv } from '@/features/cache';
+import { prisma } from '@/features/db';
+import { requireAuth } from '@/features/session';
 import { redirect } from 'next/navigation';
-import { revalidateTag } from 'next/cache';
 
 export async function deletePost(formData: FormData) {
   const user = await requireAuth();
-  const postId = formData.get('postId') as string;
+  const postId = formData.get('postId') as string | null;
 
   if (!postId) {
     throw new Error('Post ID is required');
@@ -26,6 +26,12 @@ export async function deletePost(formData: FormData) {
     where: { id: postId },
   });
 
-  revalidateTag(`user-posts-${user.url}`);
+  // Invalidate related cache entries
+  await keyv.delete([
+    CACHE_KEYS.postsByUserUrl(user.url),
+    CACHE_KEYS.postBySlug(post.slug, user.url),
+    CACHE_KEYS.postsByUserId(user.id),
+  ]);
+
   redirect('/dashboard');
 }
