@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { prisma } from '@/features/db';
 import { User } from '@/shared/types';
+import { AuthenticationError } from './errors';
 import ms from 'ms';
 
 const SESSION_COOKIE = 'session_id';
@@ -72,7 +73,7 @@ export async function destroySession(): Promise<void> {
 export async function requireAuth(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) {
-    throw new Error('Authentication required');
+    throw new AuthenticationError();
   }
   return user;
 }
