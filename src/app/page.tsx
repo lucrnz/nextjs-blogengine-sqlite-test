@@ -1,5 +1,5 @@
 import { Card } from 'primereact/card';
-import Link from 'next/link';
+import { LinkButton } from '@/features/ui/link-button';
 
 export default function Home() {
   return (
@@ -35,18 +35,10 @@ export default function Home() {
         </div>
 
         <div className="flex gap-4 justify-center flex-col sm:flex-row">
-          <Link
-            href="/signup"
-            className="inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Get Started
-          </Link>
-          <Link
-            href="/signin"
-            className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
-          >
+          <LinkButton href="/signup">Get Started</LinkButton>
+          <LinkButton href="/signin" severity="secondary">
             Sign In
-          </Link>
+          </LinkButton>
         </div>
       </Card>
     </div>
