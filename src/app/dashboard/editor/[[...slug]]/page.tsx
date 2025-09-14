@@ -9,15 +9,15 @@ import {
 import { BlogPostEditorTitleInput } from '@/features/dashboard/post-editor/components/BlogPostEditorTitleInput';
 import { requireAuth } from '@/features/session';
 import { Metadata } from 'next';
-import { InputText } from 'primereact/inputtext';
 
 interface PageProps {
-  params: {
+  params: Promise<{
     slug?: string[];
-  };
+  }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: PageProps): Promise<Metadata> {
+  const params = await paramsPromise;
   const isEditMode = !!params.slug?.at(0);
   return {
     title: isEditMode ? `Edit post - ${APP_NAME}` : `Create new post - ${APP_NAME}`,
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BlogPostEditor({ params }: PageProps) {
   const { url: userUrl } = await requireAuth();
-  const postSlug = params.slug?.at(0);
+  const postSlug = (await params).slug?.at(0);
 
   const postPromise = postSlug
     ? new Promise<BlogPostForEditor>(async (resolve, reject) => {
