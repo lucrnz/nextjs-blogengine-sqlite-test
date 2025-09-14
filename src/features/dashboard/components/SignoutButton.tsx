@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { type FormEvent, useState } from 'react';
 
-export default function SignoutButton() {
+export function SignoutButton() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 

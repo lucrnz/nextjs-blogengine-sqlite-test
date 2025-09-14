@@ -1,5 +1,6 @@
 'use client';
 
+import { LinkButton } from '@/features/ui/link-button';
 import type { BlogPost } from '@/shared/types';
 import { Button } from 'primereact/button';
 import { Column } from 'primereact/column';
@@ -9,17 +10,11 @@ function formatDate(date: Date) {
   return new Date(date).toLocaleDateString();
 }
 
-const actionTemplate = (_rowData: unknown) => {
+const actionTemplate = ({ slug }: BlogPost) => {
   return (
     <div className="flex gap-2">
-      <Button
-        label="Edit"
-        size="small"
-        outlined
-        onClick={() => {
-          /* TODO: Implement edit */
-        }}
-      />
+      <LinkButton label="Edit" size="small" href={`/dashboard/editor/${slug}`} />
+
       <Button
         label="Delete"
         size="small"
