@@ -1,48 +1,48 @@
 datasource db {
-    provider = "mongodb"
-    url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 model User {
-    id        String   @id @default(cuid()) @map("_id")
-    email     String   @unique
-    password  String
-    url       String   @unique
-    createdAt DateTime @default(now())
-    modifiedAt DateTime @updatedAt
+  id         String   @id @default(cuid()) @map("_id")
+  email      String   @unique
+  password   String
+  url        String   @unique
+  createdAt  DateTime @default(now())
+  modifiedAt DateTime @updatedAt
 
-    posts   BlogPost[]
-    sessions Session[]
+  posts    BlogPost[]
+  sessions Session[]
 
-    @@map("users")
+  @@map("users")
 }
 
 model BlogPost {
-    id        String   @id @default(cuid()) @map("_id")
-    title     String
-    slug      String
-    content   String
-    authorId  String
-    createdAt DateTime @default(now())
-    modifiedAt DateTime @updatedAt
+  id         String   @id @default(cuid()) @map("_id")
+  title      String
+  slug       String
+  content    String
+  authorId   String
+  createdAt  DateTime @default(now())
+  modifiedAt DateTime @updatedAt
 
-    author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-    @@unique([authorId, slug])
-    @@map("blog_posts")
+  @@unique([authorId, slug])
+  @@map("blog_posts")
 }
 
 model Session {
-    id        String   @id @default(cuid()) @map("_id")
-    userId    String
-    expiresAt DateTime
-    createdAt DateTime @default(now())
+  id        String   @id @default(cuid()) @map("_id")
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 
-    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-    @@map("sessions")
+  @@map("sessions")
 }
