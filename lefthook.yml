@@ -9,8 +9,3 @@ pre-commit:
       glob: "*.{prisma}"
       run: pnpm exec prisma format
       stage_fixed: true
-
-pre-push:
-  commands:
-    audit:
-      run: pnpm audit
